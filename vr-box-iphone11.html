@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>نظارة VR Box</title>
+<style>
+:root{--bg:#0b1020;--fg:#eef2ff;--acc:#5eead4;--line:rgba(255,255,255,.35)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#000;color:var(--fg);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;overflow:hidden;touch-action:none}
+#menu{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px 28px}
+#menu .box{max-width:460px;margin:0 auto}
+h1{font-size:1.7rem;margin:.2em 0 .3em}
+p{line-height:1.7;color:#b8c2e6;margin:.3em 0 1em}
+label{display:flex;justify-content:space-between;margin-top:18px;font-weight:600}
+output{color:var(--acc);direction:ltr}
+input[type=range]{width:100%;accent-color:var(--acc);margin-top:8px}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:18px;font-weight:600}
+.row input{width:26px;height:26px;accent-color:var(--acc)}
+#go{font:inherit;font-weight:700;color:#04201c;background:var(--acc);border:0;border-radius:14px;padding:16px;width:100%;margin-top:26px;font-size:1.1rem}
+#msg{color:#fca5a5;min-height:1.5em;margin-top:12px}
+#stage{position:fixed;inset:0;display:flex;direction:ltr;background:#000;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#rot{position:fixed;inset:0;z-index:30;background:#0b1020;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:22px;line-height:1.8;font-weight:700}
+.eye{position:relative;flex:1;overflow:hidden;background:#05070f}
+.eye video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:center}
+.panel{position:absolute;left:0;top:0;width:560px;height:360px;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;direction:rtl;pointer-events:none;will-change:transform;
+ background:linear-gradient(155deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 45%),rgba(18,26,50,var(--ga,.6));border:1px solid var(--line);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 22px 50px rgba(0,0,0,.5),0 4px 10px rgba(0,0,0,.35);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
+.tabs{display:flex;height:50px;border-bottom:1px solid var(--line)}
+.tb{flex:1;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;color:#cbd5f5}
+.tb.on{color:#04201c;background:var(--acc)}
+.body{flex:1;position:relative;min-height:0}
+.pane{position:absolute;inset:0;display:none;flex-direction:column;padding:10px 14px 8px}
+.pane.on{display:flex}
+.fill{flex:1;position:relative;min-height:0;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.35)}
+.fill iframe,.fill img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+.pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#cbd5f5;font-size:18px;padding:20px}
+.acts{display:flex;gap:10px;margin-top:10px}
+.b{flex:1;text-align:center;padding:11px 6px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid var(--line);font-weight:700;font-size:17px}
+.nl{flex:1;overflow:hidden;font-size:18px;line-height:1.6}
+.nl div{padding:6px 10px;margin-bottom:6px;border-radius:10px;background:rgba(255,255,255,.12)}
+.sr{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:18px;font-weight:600}
+.sr span{flex:1}.sr em{font-style:normal;color:var(--acc);direction:ltr;min-width:64px;text-align:center}
+.sr .b{flex:0 0 52px}
+.bar{height:62px;display:flex;align-items:center;gap:8px;padding:0 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.18)}
+.bar .b{flex:0 0 74px;padding:10px 2px;font-size:16px}
+.handle{flex:1;height:100%;display:flex;align-items:center;justify-content:center}
+.handle i{display:block;width:100%;max-width:170px;height:10px;border-radius:5px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.toast{position:absolute;left:50%;top:9%;transform:translateX(-50%);max-width:80%;padding:12px 22px;border-radius:18px;background:rgba(10,14,30,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);direction:rtl;text-align:center;font-weight:700;font-size:20px;display:none}
+.hud{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:10px 18px;border-radius:16px;background:rgba(10,14,30,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-align:center;direction:rtl;font-weight:700;white-space:nowrap;display:none}
+.hud i{display:block;height:6px;margin-top:8px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.hud u{display:block;height:100%;background:var(--acc)}
+.kbd{position:absolute;left:0;top:0;width:690px;padding:12px;border-radius:26px;pointer-events:none;display:none;direction:ltr;will-change:transform;
+ background:linear-gradient(155deg,rgba(255,255,255,.22),rgba(255,255,255,.05) 45%),rgba(18,26,50,.72);border:1px solid var(--line);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 22px 50px rgba(0,0,0,.5);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
+.kf{height:46px;display:flex;gap:12px;align-items:center;padding:0 14px;border-radius:14px;background:rgba(0,0,0,.38);margin-bottom:8px;font-size:22px;white-space:nowrap;overflow:hidden;direction:rtl}
+.kl{color:var(--acc);font-size:16px;font-weight:700}
+.kt{flex:1;unicode-bidi:plaintext;text-align:start;direction:ltr}
+.kr{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.k{flex:0 0 54px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:rgba(255,255,255,.2);border:1px solid var(--line);font-size:23px;font-weight:600;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.k.w{flex:0 0 84px;font-size:17px}.k.sp{flex:1}.k.on{background:var(--acc);color:#04201c}.k.go{background:var(--acc);color:#04201c;flex:0 0 100px}
+body.single #r{display:none}
+</style>
+</head>
+<body>
+
+<div id="menu"><div class="box">
+  <h1>نظارة VR Box</h1>
+  <p>بعد مسح الغرفة تظهر قدامك نافذة وحدة فيها يوتيوب والصور والملاحظات والإعدادات. تتحكم فيها باللمس على الشاشة.</p>
+  <label>المسافة بين العينين <output id="oSep"></output></label>
+  <input id="sep" type="range" min="0" max="60" step="1" value="12">
+  <label>الزوم <output id="oZoom"></output></label>
+  <input id="zoom" type="range" min="0.3" max="2" step="0.1" value="0.5">
+  <div class="row"><span>شاشتين (وضع النظارة)</span><input id="split" type="checkbox" checked></div>
+  <div class="row"><span>مسح الغرفة عند البدء</span><input id="scan" type="checkbox" checked></div>
+  <p style="margin-top:22px">للمسح: لف ببطء في كل الاتجاهات حتى يكتمل الشريط، أو اضغط الشاشة مرتين لتتخطاه.</p>
+  <p>آيفون: لتفتح بملء الشاشة بدون شريط سفاري، اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية» وافتحه من الأيقونة.</p>
+  <button id="go">ابدأ</button>
+  <div id="msg"></div>
+</div></div>
+
+<div id="rot">لف الجوال أفقياً<br><span style="font-size:17px;color:#b8c2e6;font-weight:400">وإذا ما لف: افتح مركز التحكم وطفّ قفل اتجاه الشاشة</span></div>
+<div id="stage" hidden>
+  <div class="eye" id="l"><video playsinline muted autoplay></video><div class="hud"></div><div class="toast"></div></div>
+  <div class="eye" id="r"><video playsinline muted autoplay></video><div class="hud"></div><div class="toast"></div></div>
+</div>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const S={sep:12,zoom:.5,yaw:0,pitch:0,ty:0,tp:0,off:null,has:false,mode:"run",tab:"yt"};
+const P={yaw:0,pitch:0,size:1,depth:1};
+const fmt={sep:v=>v+" px",zoom:v=>(+v).toFixed(1)+"×"};
+["sep","zoom"].forEach(k=>{const i=$(k),o=$("o"+k[0].toUpperCase()+k.slice(1));const u=()=>{o.textContent=fmt[k](i.value);S[k]=+i.value};i.addEventListener("input",u);u()});
+
+/* مسح الغرفة */
+const NY=12,NP=3,CW=32,cells=new Array(NY*NP).fill(null);
+const cap=document.createElement("canvas");cap.width=cap.height=CW;
+const cctx=cap.getContext("2d",{willReadFrequently:true});
+const cellOf=(y,p)=>({c:Math.floor((((y%360)+360)%360)/30)%NY,r:p<-20?0:p<20?1:2});
+const lumAt=(y,p)=>{const k=cellOf(y,p),c=cells[k.r*NY+k.c];return c?c.lum:.5};
+let dCell=-1,dT=0;
+function scanStep(dt,v){
+  const k=cellOf(S.yaw,S.pitch),id=k.r*NY+k.c;
+  if(id===dCell)dT+=dt;else{dCell=id;dT=0}
+  if(dT>.25&&v.videoWidth){
+    cctx.drawImage(v,0,0,CW,CW);const d=cctx.getImageData(0,0,CW,CW).data;let s=0;
+    for(let i=0;i<d.length;i+=4)s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+    cells[id]={lum:s/(CW*CW*255)};
+  }
+}
+const coverage=()=>cells.filter(Boolean).length/cells.length;
+
+/* النافذة الرئيسية */
+const TAB=[["yt","يوتيوب"],["ph","الصور"],["nt","ملاحظات"],["st","إعدادات"]];
+const row=(l,k)=>`<div class="sr"><span>${l}</span><div class="b" data-a="${k}:-1">−</div><em data-v="${k}"></em><div class="b" data-a="${k}:1">+</div></div>`;
+function build(){
+  const d=document.createElement("div");d.className="panel";
+  d.innerHTML=`<div class="tabs">${TAB.map(t=>`<div class="tb" data-t="${t[0]}" data-a="tab:${t[0]}">${t[1]}</div>`).join("")}</div>
+  <div class="body">
+   <div class="pane" data-p="yt"><div class="fill"><div class="ytbox"></div><div class="pl">اضغط «رابط جديد» والصق رابط يوتيوب</div></div>
+     <div class="acts"><div class="b" data-a="ytlink">رابط جديد</div><div class="b" data-a="ytplay">تشغيل / إيقاف</div></div></div>
+   <div class="pane" data-p="ph"><div class="fill"><img alt=""><div class="pl">اضغط «اختيار صور» لعرض صورك</div></div>
+     <div class="acts"><div class="b" data-a="pick">اختيار صور</div><div class="b" data-a="prev">السابق</div><div class="b" data-a="next">التالي</div></div></div>
+   <div class="pane" data-p="nt"><div class="nl"></div>
+     <div class="acts"><div class="b" data-a="addn">إضافة ملاحظة</div><div class="b" data-a="clrn">مسح الكل</div></div></div>
+   <div class="pane" data-p="st">${row("المسافة بين العينين","sep")}${row("زوم الكاميرا","zoom")}
+     <div class="acts"><div class="b" data-a="rescan">إعادة مسح الغرفة</div><div class="b" data-a="menu">القائمة</div></div></div>
+  </div>
+  <div class="bar"><div class="b" data-a="size:-1">صغّر</div><div class="b" data-a="size:1">كبّر</div>
+   <div class="handle" data-drag="1"><i></i></div>
+   <div class="b" data-a="dist:-1">قرّب</div><div class="b" data-a="dist:1">بعّد</div></div>`;
+  return d;
+}
+const eyes=[$("l"),$("r")],panels=eyes.map(e=>{const p=build();e.insertBefore(p,e.querySelector(".hud"));return p});
+const kbs=eyes.map(e=>{const k=document.createElement("div");k.className="kbd";k.innerHTML='<div class="kf"><span class="kl"></span><span class="kt"></span></div><div class="ks"></div>';e.insertBefore(k,e.querySelector(".hud"));return k});
+const huds=[...document.querySelectorAll(".hud")],toasts=[...document.querySelectorAll(".toast")];
+const vids=[...document.querySelectorAll("video")];
+
+/* بيانات */
+let notes=[],photos=[],pi=0,vid=null,players=[],ytReady=false,ytLoaded=false;
+try{notes=JSON.parse(localStorage.getItem("vrnotes")||"[]")}catch(e){}
+const saveNotes=()=>{try{localStorage.setItem("vrnotes",JSON.stringify(notes))}catch(e){}};
+let tt=0;
+function toast(t){toasts.forEach(x=>{x.textContent=t;x.style.display="block"});clearTimeout(tt);tt=setTimeout(()=>toasts.forEach(x=>x.style.display="none"),6000)}
+function sync(){
+  panels.forEach(p=>{
+    p.querySelectorAll(".tb").forEach(t=>t.classList.toggle("on",t.dataset.t===S.tab));
+    p.querySelectorAll(".pane").forEach(x=>x.classList.toggle("on",x.dataset.p===S.tab));
+    p.querySelector('[data-p="nt"] .nl').innerHTML=notes.length?notes.map(n=>`<div>${n.replace(/</g,"&lt;")}</div>`).join(""):"ما فيه ملاحظات بعد";
+    const im=p.querySelector("img"),pl=p.querySelector('[data-p="ph"] .pl');
+    if(photos.length){im.src=photos[pi];im.style.display="";pl.style.display="none"}else{im.style.display="none";pl.style.display=""}
+    p.querySelector('[data-p="yt"] .pl').style.display=vid?"none":"";
+    p.querySelector('[data-v="sep"]').textContent=S.sep+" px";
+    p.querySelector('[data-v="zoom"]').textContent=S.zoom.toFixed(1)+"×";
+  });
+}
+
+/* يوتيوب (نسختين متزامنتين للعينين) */
+function loadYT(){if(ytLoaded)return;ytLoaded=true;const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s)}
+window.onYouTubeIframeAPIReady=()=>{ytReady=true;if(vid)makePlayers()};
+function makePlayers(){
+  players.forEach(p=>{try{p.destroy()}catch(e){}});players=[];
+  const n=document.body.classList.contains("single")?1:2;
+  for(let i=0;i<n;i++){
+    const box=panels[i].querySelector(".ytbox");box.innerHTML="<div></div>";
+    players[i]=new YT.Player(box.firstChild,{videoId:vid,playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1,autoplay:1},
+      events:{onReady:e=>{if(i===1)e.target.mute();e.target.playVideo()}}});
+  }
+}
+setInterval(()=>{
+  const a=players[0],b=players[1];
+  try{
+    if(!a||!b||!a.getCurrentTime||!b.getCurrentTime)return;
+    if(Math.abs(a.getCurrentTime()-b.getCurrentTime())>.4)b.seekTo(a.getCurrentTime(),true);
+    const sa=a.getPlayerState(),sb=b.getPlayerState();
+    if(sa===1&&sb!==1)b.playVideo();else if(sa===2&&sb===1)b.pauseVideo();
+  }catch(e){}
+},1000);
+
+/* لوحة المفاتيح */
+const ent={on:false,mode:"",text:""},KS={lang:"en",sym:false,shift:false};
+const KB={en:["qwertyuiop","asdfghjkl","zxcvbnm"],ar:["ضصثقفغعهخحج","شسيبلاتنمكط","ئءؤرىةوزظد"],sym:["1234567890","-/:;()@&\"'","._,?!=#%+"]};
+function renderKeys(){
+  const L=KS.sym?"sym":KS.lang,R=KB[L],cap=KS.shift&&L==="en";
+  const key=c=>`<div class="k" data-k="${c.replace(/"/g,"&quot;")}">${cap?c.toUpperCase():c}</div>`;
+  const sp=(s,t,x="")=>`<div class="k w ${x}" data-s="${s}">${t}</div>`;
+  const html=`<div class="kr">${[...R[0]].map(key).join("")}</div>
+  <div class="kr">${[...R[1]].map(key).join("")}</div>
+  <div class="kr">${L==="en"?sp("sh","⇧",cap?"on":""):""}${[...R[2]].map(key).join("")}${sp("bs","⌫")}</div>
+  <div class="kr">${sp("x","✕")}${sp("sym",KS.sym?"ABC":"123")}${sp("lang",KS.lang==="en"?"ع":"EN")}<div class="k sp" data-s="sp">مسافة</div>${sp("en","↵","go")}</div>`;
+  kbs.forEach(k=>k.querySelector(".ks").innerHTML=html);
+}
+function updField(){kbs.forEach(k=>{k.querySelector(".kl").textContent=ent.mode==="note"?"ملاحظة":"رابط يوتيوب";k.querySelector(".kt").textContent=ent.text.slice(-34)+"│"})}
+function openEntry(m){ent.on=true;ent.mode=m;ent.text="";KS.sym=false;KS.shift=false;if(m==="link")KS.lang="en";renderKeys();updField()}
+function closeEntry(){ent.on=false;kbs.forEach(k=>k.style.display="none")}
+function typeKey(c){ent.text+=KS.shift&&KS.lang==="en"&&!KS.sym?c.toUpperCase():c;if(KS.shift){KS.shift=false;renderKeys()}updField()}
+function special(s){
+  if(s==="bs")ent.text=ent.text.slice(0,-1);
+  else if(s==="sp")ent.text+=" ";
+  else if(s==="sh"){KS.shift=!KS.shift;renderKeys()}
+  else if(s==="sym"){KS.sym=!KS.sym;renderKeys()}
+  else if(s==="lang"){KS.lang=KS.lang==="en"?"ar":"en";KS.sym=false;KS.shift=false;renderKeys()}
+  else if(s==="x"){closeEntry();return}
+  else if(s==="en"){
+    const t=ent.text.trim(),m=ent.mode;closeEntry();
+    if(!t)return;
+    if(m==="note"){notes.push(t);saveNotes();toast(t);sync()}
+    else{
+      const x=t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);
+      if(!x){toast("الرابط غير صحيح");return}
+      vid=x[1];loadYT();if(ytReady)makePlayers();sync();toast("إذا ما بدأ الفيديو اضغط تشغيل / إيقاف");
+    }
+    return;
+  }
+  updField();
+}
+
+/* الأوامر */
+const A={
+  tab:a=>{S.tab=a;sync()},
+  ytlink:()=>openEntry("link"),
+  ytplay:()=>{const a=players[0];if(!a||!a.getPlayerState)return;const go=a.getPlayerState()!==1;players.forEach(p=>go?p.playVideo():p.pauseVideo())},
+  pick:()=>$("fileIn").click(),
+  prev:()=>{if(photos.length){pi=(pi-1+photos.length)%photos.length;sync()}},
+  next:()=>{if(photos.length){pi=(pi+1)%photos.length;sync()}},
+  addn:()=>openEntry("note"),
+  clrn:()=>{notes=[];saveNotes();sync()},
+  sep:d=>{S.sep=clamp(S.sep+ +d*2,0,60);sync()},
+  zoom:d=>{S.zoom=clamp(+(S.zoom+ +d*.1).toFixed(1),.3,2);vids.forEach(v=>v.style.transform=`scale(${S.zoom})`);sync()},
+  size:d=>{P.size=clamp(P.size*(+d>0?1.15:1/1.15),.4,3)},
+  dist:d=>{P.depth=clamp(P.depth*(+d>0?1.15:1/1.15),.4,3)},
+  rescan:()=>{cells.fill(null);S.mode="scan"},
+  menu:()=>showMenu()
+};
+$("fileIn").addEventListener("change",e=>{
+  photos.forEach(u=>URL.revokeObjectURL(u));
+  photos=[...e.target.files].map(f=>URL.createObjectURL(f));pi=0;S.tab="ph";sync();
+});
+
+/* اللمس */
+const ptrs=new Map();let drag=null,pinch=null,lastTap=0;
+function hitAt(x,y,i){
+  const els=[...(ent.on?kbs[i].querySelectorAll("[data-k],[data-s]"):[]),...panels[i].querySelectorAll("[data-a],[data-drag]")];
+  for(const el of els){
+    const r=el.getBoundingClientRect();
+    if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return el;
+  }
+  return null;
+}
+const stage=$("stage");
+stage.addEventListener("pointerdown",e=>{
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(S.mode==="scan"){const n=Date.now();if(n-lastTap<400)endScan();lastTap=n;return}
+  if(ptrs.size===2&&!ent.on){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:P.size};drag=null;return}
+  const i=document.body.classList.contains("single")?0:(e.clientX<innerWidth/2?0:1);
+  const h=hitAt(e.clientX,e.clientY,i);
+  if(h&&h.hasAttribute("data-drag"))drag={x:e.clientX,y:e.clientY,win:true};
+  else if(h&&h.dataset.k!==undefined)typeKey(h.dataset.k);
+  else if(h&&h.dataset.s)special(h.dataset.s);
+  else if(h&&h.dataset.a){const [k,arg]=h.dataset.a.split(":");A[k]&&A[k](arg)}
+  else drag={x:e.clientX,y:e.clientY,win:false};
+});
+stage.addEventListener("pointermove",e=>{
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];P.size=clamp(pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,.4,3);return}
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+  const ppd=eyes[0].clientHeight/55;
+  if(drag.win){P.yaw+=dx/ppd;P.pitch-=dy/ppd;P.pitch=clamp(P.pitch,-80,80)}
+  else if(!S.has){S.ty-=dx*.15;S.tp+=dy*.15}
+});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
+stage.addEventListener("pointerup",up);stage.addEventListener("pointercancel",up);
+
+/* الحساس */
+function onOri(e){
+  if(e.alpha==null)return;S.has=true;
+  const r=Math.PI/180,a=e.alpha*r,b=e.beta*r,g=e.gamma*r;
+  const x=-Math.sin(g),y=Math.cos(g)*Math.sin(b),z=-Math.cos(g)*Math.cos(b);
+  const X=x*Math.cos(a)-y*Math.sin(a),Y=x*Math.sin(a)+y*Math.cos(a);
+  const yaw=Math.atan2(X,Y)/r;if(S.off===null)S.off=yaw;
+  S.ty=((yaw-S.off+540)%360)-180;S.tp=Math.asin(clamp(z,-1,1))/r;
+}
+
+/* الحلقة */
+let running=false,stream=null,prev=0;
+function endScan(){
+  S.mode="run";huds.forEach(h=>h.style.display="none");
+  P.yaw=S.yaw;P.pitch=S.pitch; // تظهر قدامك
+}
+function chkRot(){$("rot").style.display=(running&&innerHeight>innerWidth)?"flex":"none"}
+addEventListener("resize",chkRot);addEventListener("orientationchange",chkRot);
+function frame(t){
+  if(!running)return;
+  const dt=Math.min(.1,(t-prev)/1000);prev=t;
+  S.yaw+=((((S.ty-S.yaw)+540)%360)-180)*.4;S.pitch+=(S.tp-S.pitch)*.4;
+  const ew=eyes[0].clientWidth||innerWidth,eh=eyes[0].clientHeight||innerHeight;
+  const single=document.body.classList.contains("single"),ppd=eh/55;
+  if(S.mode==="scan"){
+    scanStep(dt,vids[0]);const p=coverage();
+    huds.forEach(h=>{h.style.display="block";h.innerHTML=`امسح الغرفة: ${Math.round(p*100)}%<i><u style="width:${p*100}%"></u></i>`});
+    panels.forEach(x=>x.style.display="none");
+    if(p>=.8)endScan();
+  }else{
+    const wx=(((P.yaw-S.yaw)+540)%360)-180,wy=S.pitch-P.pitch;
+    const sc=Math.min(ew/700,eh/450)*P.size/P.depth,ga=(.8-lumAt(P.yaw,P.pitch)*.35).toFixed(2);
+    panels.forEach((el,i)=>{
+      const disp=single?0:(i?-1:1)*S.sep/P.depth;
+      el.style.display="";el.style.setProperty("--ga",ga);
+      el.style.transform=`translate(${ew/2+wx*ppd+disp}px,${eh/2+wy*ppd}px) translate(-50%,-50%) scale(${sc})`;
+    });
+  }
+  const ks=Math.min(ew/740,eh/450);
+  kbs.forEach((k,i)=>{
+    if(!ent.on||S.mode==="scan"){k.style.display="none";return}
+    const disp=single?0:(i?-1:1)*S.sep*.9;
+    k.style.display="block";
+    k.style.transform=`translate(${ew/2+disp}px,${eh*.76}px) translate(-50%,-50%) perspective(900px) rotateX(24deg) scale(${ks})`;
+  });
+  requestAnimationFrame(frame);
+}
+
+/* التشغيل */
+async function start(){
+  $("msg").textContent="";
+  document.body.classList.toggle("single",!$("split").checked);
+  try{
+    if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){
+      const p=await DeviceOrientationEvent.requestPermission();
+      if(p!=="granted")$("msg").textContent="ما انعطى إذن حساس الحركة. تقدر تسحب بإصبعك للتدوير.";
+    }
+  }catch(e){}
+  addEventListener("deviceorientation",onOri);S.off=null;
+  if(!stream){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60,min:24}},audio:false})}
+    catch(e){$("msg").textContent="تعذر فتح الكاميرا. افتح الملف عبر رابط https وامنح الإذن. بنكمل بخلفية سوداء."}
+  }
+  vids.forEach(v=>{if(stream){v.srcObject=stream;v.play().catch(()=>{})}v.style.transform=`scale(${S.zoom})`});
+  $("menu").hidden=true;$("stage").hidden=false;
+  try{await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}
+  cells.fill(null);P.yaw=0;P.pitch=0;S.mode=$("scan").checked?"scan":"run";
+  if(vid&&ytReady)makePlayers();
+  running=true;chkRot();prev=performance.now();sync();requestAnimationFrame(frame);
+}
+function showMenu(){running=false;chkRot();$("stage").hidden=true;$("menu").hidden=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$("go").addEventListener("click",start);
+</script>
+</body>
+</html>
